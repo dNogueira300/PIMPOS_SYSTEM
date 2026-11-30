@@ -8,6 +8,8 @@
 --   · `guardar_tematica` lo cambia, y si no lo manda deja el que había;
 --   · solo la administración lo cambia.
 begin;
+create function pg_temp.md(n int) returns text language sql as
+  $f$ select to_char((now() at time zone 'America/Lima')::date + n, 'MM-DD') $f$;
 select plan(11);
 
 insert into auth.users (id, email, created_at, updated_at) values
@@ -29,10 +31,10 @@ grant select on ref to anon, authenticated;
 -- reglas la pasaría a «según fechas», chocando con Halloween (0050 lo prueba).
 alter table public.tematicas disable trigger tematicas_reglas;
 update public.tematicas
-   set inicio = (select hoy + 800 from ref), fin = (select hoy + 810 from ref), fecha_evento = null,
+   set inicio = pg_temp.md(320), fin = pg_temp.md(330), fecha_evento = null,
        encendido = case slug when 'cancion-criolla' then 'apagada' else 'fechas' end,
        encendido_desde = case slug when 'cancion-criolla' then (select hoy from ref) end,
-       encendido_hasta = case slug when 'cancion-criolla' then (select hoy + 810 from ref) end
+       encendido_hasta = null
  where slug in ('cancion-criolla', 'halloween');
 alter table public.tematicas enable trigger tematicas_reglas;
 
@@ -48,12 +50,12 @@ select throws_ok(
 
 -- El Día de la Madre (0049), lejos: si no, en mayo sus fechas de fábrica se
 -- cruzarían con las de Navidad que se ponen aquí.
-update public.tematicas set inicio = (select hoy + 400 from ref), fin = (select hoy + 410 from ref),
+update public.tematicas set inicio = pg_temp.md(280), fin = pg_temp.md(290),
        fecha_evento = null
  where slug = 'dia-de-la-madre';
 
 -- Navidad activa hoy, para leerla como el público.
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 1 from ref)
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(1)
  where slug = 'navidad';
 set local role anon;
 select is((select estilo from public.tematica_publica), 'noche', 'el público lee el estilo de la activa');
@@ -69,7 +71,7 @@ select is((select activa from public.tematicas_panel where slug = 'navidad'), tr
 select lives_ok(
   $$ select public.guardar_tematica(
        (select navidad from ref),
-       jsonb_build_object('inicio', (select hoy - 1 from ref)::text, 'fin', (select hoy + 1 from ref)::text,
+       jsonb_build_object('inicio', pg_temp.md(-1), 'fin', pg_temp.md(1),
                           'encendido', 'fechas', 'estilo', 'crema'),
        '[]'::jsonb) $$,
   'la administración cambia el estilo');
@@ -78,7 +80,7 @@ select is((select estilo from public.tematicas where slug = 'navidad'), 'crema',
 select lives_ok(
   $$ select public.guardar_tematica(
        (select navidad from ref),
-       jsonb_build_object('inicio', (select hoy - 1 from ref)::text, 'fin', (select hoy + 1 from ref)::text,
+       jsonb_build_object('inicio', pg_temp.md(-1), 'fin', pg_temp.md(1),
                           'encendido', 'fechas'),
        '[]'::jsonb) $$,
   'guardar sin estilo no falla');

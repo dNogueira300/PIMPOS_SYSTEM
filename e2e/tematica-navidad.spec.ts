@@ -10,6 +10,7 @@ import {
   exigirCeroAxe,
   listarAdornosVisibles,
   listarAnimados,
+  ponerDiaMes,
 } from "./ayudas/tematicas";
 import { borrarUsuario } from "./ayudas/usuarios";
 
@@ -109,7 +110,7 @@ test("Navidad viste el sitio, con sus dos estilos, y al apagarla vuelve a como e
   browser,
 }) => {
   // Antes del cerrojo: su espera máxima sale del tiempo de la prueba.
-  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten siete pruebas.
+  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten ocho pruebas.
   test.setTimeout(600_000);
   // Las dos pruebas que encienden Navidad escriben la misma fila: una a la vez.
   await conCerrojo("tematicas", async () => {
@@ -117,7 +118,7 @@ test("Navidad viste el sitio, con sus dos estilos, y al apagarla vuelve a como e
     const nombre = `Panetón E2E ${slug.slice(-6)}`;
     // Lo de fábrica que se toca, para dejarlo como estaba.
     const antes = sqlLocal(
-      `select concat_ws('|', inicio, fin, coalesce(fecha_evento::text, ''), estilo) from public.tematicas where slug = 'navidad'`,
+      `select concat_ws('|', inicio, fin, coalesce(fecha_evento, ''), estilo) from public.tematicas where slug = 'navidad'`,
     ).trim();
     const [inicio, fin, evento, estilo] = antes.split("|");
     const aviso = sqlLocal(
@@ -147,9 +148,9 @@ test("Navidad viste el sitio, con sus dos estilos, y al apagarla vuelve a como e
       // Encendida a mano, con la fiesta dentro de 12 días.
       await guardarNavidad(page, async () => {
         const cuando = page.getByRole("tabpanel", { name: "Cuándo" });
-        await cuando.getByLabel("Empieza el").fill(dia(5));
-        await cuando.getByLabel("Termina el").fill(dia(30));
-        await cuando.getByLabel("Fecha de Navidad").fill(dia(12));
+        await ponerDiaMes(cuando, "Empieza el", dia(5));
+        await ponerDiaMes(cuando, "Termina el", dia(30));
+        await ponerDiaMes(cuando, "Fecha de Navidad", dia(12));
         await cuando.getByRole("radio", { name: /Encendida ya/ }).check();
         await page.getByRole("tab", { name: "Estilo" }).click();
         await page
@@ -291,7 +292,7 @@ test("Navidad viste el sitio, con sus dos estilos, y al apagarla vuelve a como e
         delete from public.productos where slug = '${slug}';
         update public.tematicas
            set encendido = 'fechas', inicio = '${inicio}', fin = '${fin}',
-               fecha_evento = nullif('${evento}', '')::date, estilo = '${estilo}'
+               fecha_evento = nullif('${evento}', ''), estilo = '${estilo}'
          where slug = 'navidad';
       `);
       restaurarLasDemas();

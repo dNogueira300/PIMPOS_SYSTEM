@@ -4,6 +4,7 @@ import { BarraAviso } from "@/components/publico/barra-aviso";
 import { BotonWhatsApp } from "@/components/publico/boton-whatsapp";
 import { Cabecera } from "@/components/publico/cabecera";
 import { Pie } from "@/components/publico/pie";
+import { VigiaTematica } from "@/components/publico/vigia-tematica";
 import { enlaceWhatsApp, formatearHora, obtenerConfiguracion } from "@/lib/datos/configuracion";
 import { agruparHorario, primeraAperturaEscrita } from "@/lib/datos/horario";
 import { mensajeDePedido, unirConY } from "@/lib/datos/pedido";
@@ -88,6 +89,9 @@ export async function CascaraPublica({ children }: { children: ReactNode }) {
 
       <BotonWhatsApp enlace={pedido} />
       <Pie config={config} />
+      {/* Una pestaña ya abierta no vuelve a pedir esta cáscara al navegar: el
+          vigía la refresca para que vea la temática de hoy. */}
+      <VigiaTematica />
     </div>
   );
 }

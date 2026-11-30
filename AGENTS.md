@@ -236,7 +236,18 @@ que resultó distinto» en `DOC/Plan de Desarrollo 08 - Temáticas de temporada.
 Canción Criolla (plan 08.2): en `DOC/Plan de Desarrollo 08.2 - Halloween.md`. Manual para el negocio de
 todas en `docs/tematicas.md`.
 
-- **Qué hay:** Navidad, con fechas (1–26/12/2026 de fábrica) y encendido a mano que caduca en la fecha
+- **Día y mes, sin año (0051, pedido de Dan del 29/11/2026):** `inicio`, `fin` y `fecha_evento` son
+  texto «MM-DD» y valen todos los años; una campaña puede cruzar el año (fin antes que inicio). La
+  campaña «de hoy» es la que contiene hoy o la próxima (`app.tematica_campana`); `tematicas_panel` la da
+  con fechas de verdad (`campana_inicio`, `campana_fin`, `campana_evento`) y `tematica_publica` sigue
+  dando `fecha_evento` como fecha real. Lo manual caduca al fin de esa campaña, **salvo la «Apagada» de
+  una alternativa, que no caduca** (`encendido_hasta` NULL). El panel elige día y mes en dos
+  desplegables (`CampoDiaMes`; la E2E usa `ponerDiaMes`).
+- **Una pestaña ya abierta no veía el cambio de temática** (diagnosticado el 29/11/2026): la temática
+  vive en la cáscara (layout) y al navegar Next no la vuelve a pedir; un navegador nuevo sí la veía.
+  `VigiaTematica` (en `CascaraPublica`) hace `router.refresh()` al volver a la pestaña o al navegar si
+  pasó más de un minuto. Prueba: `e2e/tematica-pestana-abierta.spec.ts`.
+- **Qué hay:** Navidad, con fechas (1–26/12 de fábrica) y encendido a mano que caduca en la fecha
   de fin (0047); dos estilos, `noche` (puesto) y `crema` (0048, decisión de Dan del 20/11/2026); la
   pantalla del panel (Contenido → Temáticas, solo superadmin y administración); y en el sitio, con la
   temática activa, `data-tematica` + `data-estilo` en la envoltura de `CascaraPublica`, los tokens de
@@ -1161,7 +1172,7 @@ en el doc 02 §11.
 **Esquemas Postgres:** `public` para lo que el frontend consulta; `app` para auditoría, funciones
 internas, hooks y cron — **no se expone por PostgREST**.
 
-**Las 50 migraciones** (`supabase/migrations/`), en orden:
+**Las 51 migraciones** (`supabase/migrations/`), en orden:
 
 | Archivo                            | Contenido                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -1215,6 +1226,7 @@ internas, hooks y cron — **no se expone por PostgREST**.
 | `0048_estilo_tematica`             | `tematicas.estilo` (`noche` o `crema`, los que tienen CSS; Navidad queda con `noche`, decisión de Dan del 20/11/2026) · recrea `tematicas_panel` (llevaba `t.*`), amplía `tematica_publica` y `guardar_tematica` (sin estilo, deja el que había)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
 | `0049_dia_de_la_madre`             | El Día de la Madre (plan 08.1): `tematicas_slug_conocido` admite `dia-de-la-madre`; la lista común de estilos de 0048 pasa a **pares** (`tematicas_estilo_de_su_tematica`: Navidad `noche`/`crema`, Día de la Madre `rosa-crema`/`rosa`), la misma lista que `src/lib/tematicas/disenos.ts` · la fila del Día de la Madre (3–10/05/2027, fiesta el 9, estilo `rosa-crema`, sin productos), sin autoría ni auditoría                                                                                                                                                                                                                                                                                                                   |
 | `0050_halloween_cancion_criolla`   | Halloween y el Día de la Canción Criolla (plan 08.2), **alternativas** para el 31 de octubre: `tematicas_slug_conocido` y los pares de estilos admiten `halloween` (`calabaza-noche`/`calabaza-crema`) y `cancion-criolla` (`rojo-blanco`/`balcon`) · `app.tematica_alternativa` (la misma lista que `disenos.ts`) · `app.tematicas_reglas` deja que dos alternativas crucen fechas si una está «Apagada» en vigor o si las dos ya terminaron, con su propia frase, y la «Apagada» de una alternativa **no** vuelve a «según fechas» al cambiarle las fechas; Navidad y el Día de la Madre, como antes · las dos filas (25/10–01/11/2027, fiesta el 31; Halloween según fechas, la Canción Criolla apagada), sin autoría ni auditoría |
+| `0051_tematicas_dia_y_mes`         | Las temáticas por día y mes, sin año: `inicio`/`fin`/`fecha_evento` pasan a «MM-DD» (una campaña puede cruzar el año) · `app.tematica_campana` (la campaña de hoy o la próxima), `app.dias_se_cruzan`, `app.dia_en_campana` · lo manual caduca al fin de esa campaña y la «Apagada» de una alternativa no caduca · recrea `tematicas_panel` (con `campana_*`) y `tematica_publica` (`fecha_evento` real) · `guardar_tematica` recibe «MM-DD»                                                                                                                                                                                                                                                                                          |
 
 Semillas en `supabase/seeds/`: `01_maestros.sql` (34 productos, 22 insumos, 10 fotos del local;
 datos reales; a producción se carga a mano desde el editor SQL, **nunca** con `--include-seed`) y

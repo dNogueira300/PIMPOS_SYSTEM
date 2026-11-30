@@ -1,5 +1,5 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 
 import { sqlLocal } from "./base";
 
@@ -8,10 +8,12 @@ import { sqlLocal } from "./base";
  *
  * Encender una temática a mano vale «desde hoy hasta su fin», y la base no deja
  * que dos se crucen (0047): según el día en que corra la prueba, las fechas de
- * fábrica de otra (el Día de la Madre en abril, Navidad en diciembre) harían
+ * fábrica de otra (el Día de la Madre en mayo, Navidad en diciembre) harían
  * que el panel respondiera «Las fechas se cruzan con…» sin que nada estuviera
- * roto. Las lleva lejos (dentro de más de un año, sin fecha de la fiesta), cada
- * una a su propia semana para que no se crucen entre ellas, y devuelve una
+ * roto. Las lleva a semanas que no son de ninguna fiesta (desde 0051 las
+ * fechas son día y mes: «dentro de mucho» da la vuelta al año y caería en las
+ * de fábrica de otra), sin fecha de la fiesta, cada una a su propia semana para
+ * que no se crucen entre ellas, y devuelve una
  * función que las deja como estaban. Esa función se llama al final, DESPUÉS de
  * devolver la temática probada a sus fechas: si no, podría cruzarse con ella.
  *
@@ -23,7 +25,7 @@ import { sqlLocal } from "./base";
  */
 export function apartarLasDemas(slug: string): () => void {
   const filas = sqlLocal(
-    `select concat_ws('|', slug, inicio, fin, coalesce(fecha_evento::text, ''), encendido)
+    `select concat_ws('|', slug, inicio, fin, coalesce(fecha_evento, ''), encendido)
        from public.tematicas where slug <> '${slug}' order by slug`,
   )
     .trim()
@@ -31,11 +33,14 @@ export function apartarLasDemas(slug: string): () => void {
     .filter(Boolean)
     .map((linea) => linea.trim().split("|"));
 
+  // Febrero, o agosto si la prueba corre en enero o febrero: lo que se prueba
+  // se enciende desde hoy hasta un mes después, como mucho.
+  const mes = Number(dia(0).slice(5, 7)) <= 2 ? "08" : "02";
   filas.forEach(([otra], i) => {
     sqlLocal(`
       update public.tematicas
-         set inicio = ((now() at time zone 'America/Lima')::date + ${400 + 20 * i}),
-             fin = ((now() at time zone 'America/Lima')::date + ${410 + 20 * i}),
+         set inicio = '${mes}-${String(1 + 7 * i).padStart(2, "0")}',
+             fin = '${mes}-${String(5 + 7 * i).padStart(2, "0")}',
              fecha_evento = null
        where slug = '${otra}';
     `);
@@ -48,7 +53,7 @@ export function apartarLasDemas(slug: string): () => void {
       sqlLocal(`
         update public.tematicas
            set encendido = 'apagada', inicio = '${inicio}', fin = '${fin}',
-               fecha_evento = nullif('${evento}', '')::date
+               fecha_evento = nullif('${evento}', '')
          where slug = '${otra}';
       `);
     }
@@ -56,7 +61,7 @@ export function apartarLasDemas(slug: string): () => void {
       sqlLocal(`
         update public.tematicas
            set encendido = 'fechas', inicio = '${inicio}', fin = '${fin}',
-               fecha_evento = nullif('${evento}', '')::date
+               fecha_evento = nullif('${evento}', '')
          where slug = '${otra}';
       `);
     }
@@ -73,6 +78,22 @@ const DIA_MS = 24 * 60 * 60 * 1000;
 /** «2026-11-25»: hoy en Iquitos más `dias`. */
 export function dia(dias: number): string {
   return new Date(Date.now() - 5 * 60 * 60 * 1000 + dias * DIA_MS).toISOString().slice(0, 10);
+}
+
+/** «11-25»: el día y mes de hoy en Iquitos más `dias`, como los guarda la base (0051). */
+export function md(dias: number): string {
+  return dia(dias).slice(5);
+}
+
+/**
+ * Elige en el panel el día y el mes de `fecha` («2026-11-25») en el campo
+ * `etiqueta` («Empieza el»): dos desplegables, «Día» y «Mes» (0051).
+ */
+export async function ponerDiaMes(donde: Locator, etiqueta: string | RegExp, fecha: string) {
+  const grupo = donde.getByRole("group", { name: etiqueta });
+  const [, mes, diaDelMes] = fecha.split("-");
+  await grupo.getByLabel("Día", { exact: true }).selectOption(String(Number(diaDelMes)));
+  await grupo.getByLabel("Mes", { exact: true }).selectOption(String(Number(mes)));
 }
 
 /** Las páginas públicas de `accesibilidad.spec.ts`: el estilo cambia el color de todas. */

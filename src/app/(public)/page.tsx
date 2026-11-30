@@ -277,7 +277,9 @@ export default async function Inicio() {
 
         {conFoto.length === 0 ? (
           <PizarraPrecios productos={sinFoto} className="mt-8" />
-        ) : conFoto.length <= 2 ? (
+        ) : conFoto.length <= 2 && sinFoto.length > 0 ? (
+          // Sin pizarra al lado, la columna estrecha apilaría las tarjetas
+          // también en escritorio: entonces van en fila (abajo).
           <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,20rem)_1fr] lg:gap-12">
             <ul className="aparece-grupo grid gap-6 sm:grid-cols-2 lg:grid-cols-1">
               {conFoto.map((producto, indice) => (
@@ -289,7 +291,7 @@ export default async function Inicio() {
                 </li>
               ))}
             </ul>
-            {sinFoto.length > 0 ? <PizarraPrecios productos={sinFoto} /> : null}
+            <PizarraPrecios productos={sinFoto} />
           </div>
         ) : (
           <>

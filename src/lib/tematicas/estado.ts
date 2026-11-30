@@ -1,11 +1,13 @@
+import { diaMesEnPalabras } from "./dias";
 import { alternativaDe } from "./disenos";
 
 /**
  * El estado de una temática, dicho en palabras para el panel (plan 08, T2).
  *
  * Cuál está activa lo decide la base (`app.tematica_activa_id`, 0047) y llega
- * en `activa`; aquí solo se escribe. Las fechas son días de Iquitos
- * («2026-12-26»), sin hora. Solo depende del catálogo: se prueba sin base.
+ * en `activa`; aquí solo se escribe. Las fechas son las de la campaña de hoy o
+ * de la próxima (`campana_inicio` y `campana_fin` de `tematicas_panel`, 0051),
+ * días de Iquitos sin hora. Solo depende del catálogo: se prueba sin base.
  */
 export type EstadoTematica = {
   activa: boolean;
@@ -13,6 +15,7 @@ export type EstadoTematica = {
   encendido_vigente: "fechas" | "encendida" | "apagada";
   inicio: string;
   fin: string;
+  /** Hasta cuándo vale lo manual; NULL en la «Apagada» de una alternativa, que no caduca. */
   encendido_hasta: string | null;
 };
 
@@ -37,22 +40,21 @@ export function comoEncendido(valor: string | null): EstadoTematica["encendido_v
   return ENCENDIDOS.find((e) => e === valor) ?? "fechas";
 }
 
-/** «26/12». */
-export function diaYMes(fecha: string): string {
-  const [, mes, dia] = fecha.split("-");
-  return `${dia}/${mes}`;
-}
+/** «26 de diciembre», de una fecha entera o de un día y mes («12-26»). */
+export const diaYMes = diaMesEnPalabras;
 
-export function describirEstado(t: EstadoTematica, hoy: string): string {
+/** Sin año (0051), las fechas nunca «pasan»: cada año vuelve su campaña. */
+export function describirEstado(t: EstadoTematica): string {
   if (t.encendido_vigente === "encendida") {
     return `Encendida a mano hasta el ${diaYMes(t.encendido_hasta ?? t.fin)}`;
   }
   if (t.encendido_vigente === "apagada") {
-    return `Apagada a mano hasta el ${diaYMes(t.encendido_hasta ?? t.fin)}`;
+    return t.encendido_hasta
+      ? `Apagada a mano hasta el ${diaYMes(t.encendido_hasta)}`
+      : "Apagada: no se enciende hasta que la cambies";
   }
   if (t.activa) return `Activa ahora, hasta el ${diaYMes(t.fin)}`;
-  if (hoy > t.fin) return "Las fechas ya pasaron: pon las del próximo año";
-  return `Se enciende sola el ${diaYMes(t.inicio)}`;
+  return t.inicio ? `Se enciende sola el ${diaYMes(t.inicio)}` : "Según fechas";
 }
 
 const CON_Y = new Intl.ListFormat("es", { type: "conjunction" });

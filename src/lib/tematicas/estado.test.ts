@@ -18,8 +18,8 @@ const navidad = (cambios: Partial<EstadoTematica> = {}): EstadoTematica => ({
 
 describe("describirEstado", () => {
   it("activa por fechas dice hasta cuándo", () => {
-    expect(describirEstado(navidad({ activa: true }), "2026-12-10")).toBe(
-      "Activa ahora, hasta el 26/12",
+    expect(describirEstado(navidad({ activa: true }))).toBe(
+      "Activa ahora, hasta el 26 de diciembre",
     );
   });
 
@@ -27,33 +27,24 @@ describe("describirEstado", () => {
     expect(
       describirEstado(
         navidad({ activa: true, encendido_vigente: "encendida", encendido_hasta: "2026-12-26" }),
-        "2026-11-20",
       ),
-    ).toBe("Encendida a mano hasta el 26/12");
+    ).toBe("Encendida a mano hasta el 26 de diciembre");
     expect(
-      describirEstado(
-        navidad({ encendido_vigente: "apagada", encendido_hasta: "2026-12-26" }),
-        "2026-12-05",
-      ),
-    ).toBe("Apagada a mano hasta el 26/12");
+      describirEstado(navidad({ encendido_vigente: "apagada", encendido_hasta: "2026-12-26" })),
+    ).toBe("Apagada a mano hasta el 26 de diciembre");
   });
 
-  it("antes de sus fechas dice cuándo se enciende sola", () => {
-    expect(describirEstado(navidad(), "2026-11-20")).toBe("Se enciende sola el 01/12");
-  });
-
-  it("con las fechas pasadas pide poner las del próximo año", () => {
-    expect(describirEstado(navidad(), "2026-12-27")).toBe(
-      "Las fechas ya pasaron: pon las del próximo año",
+  it("la «Apagada» de una alternativa no caduca, y lo dice", () => {
+    expect(describirEstado(navidad({ encendido_vigente: "apagada", encendido_hasta: null }))).toBe(
+      "Apagada: no se enciende hasta que la cambies",
     );
   });
 
-  it("el día de inicio y el de fin cuentan como dentro de sus fechas", () => {
-    expect(describirEstado(navidad({ activa: true }), "2026-12-01")).toBe(
-      "Activa ahora, hasta el 26/12",
-    );
-    expect(describirEstado(navidad({ activa: true }), "2026-12-26")).toBe(
-      "Activa ahora, hasta el 26/12",
+  it("fuera de su campaña dice cuándo se enciende sola (la de este año o la próxima)", () => {
+    expect(describirEstado(navidad())).toBe("Se enciende sola el 1 de diciembre");
+    // Sin año, nunca pide «poner las del próximo año» (0051).
+    expect(describirEstado(navidad({ inicio: "2027-12-01", fin: "2027-12-26" }))).toBe(
+      "Se enciende sola el 1 de diciembre",
     );
   });
 });

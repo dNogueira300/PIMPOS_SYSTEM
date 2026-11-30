@@ -10,6 +10,7 @@ import {
   exigirCeroAxe,
   listarAdornosVisibles,
   listarAnimados,
+  ponerDiaMes,
 } from "./ayudas/tematicas";
 import { borrarUsuario } from "./ayudas/usuarios";
 
@@ -90,12 +91,12 @@ test("el Día de la Madre viste el sitio, con sus dos estilos, y al apagarse vue
   browser,
 }) => {
   // Antes del cerrojo: su espera máxima sale del tiempo de la prueba.
-  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten siete pruebas.
+  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten ocho pruebas.
   test.setTimeout(600_000);
   await conCerrojo("tematicas", async () => {
     // Lo de fábrica, para dejarlo como estaba.
     const [inicio, fin, evento, estilo] = sqlLocal(
-      `select concat_ws('|', inicio, fin, coalesce(fecha_evento::text, ''), estilo) from public.tematicas where slug = 'dia-de-la-madre'`,
+      `select concat_ws('|', inicio, fin, coalesce(fecha_evento, ''), estilo) from public.tematicas where slug = 'dia-de-la-madre'`,
     )
       .trim()
       .split("|");
@@ -117,10 +118,10 @@ test("el Día de la Madre viste el sitio, con sus dos estilos, y al apagarse vue
       // Encendida a mano, con la fiesta dentro de 3 días y «Rosa sobre crema».
       await guardarMadre(page, async () => {
         const cuando = page.getByRole("tabpanel", { name: "Cuándo" });
-        await cuando.getByLabel("Empieza el").fill(dia(1));
-        await cuando.getByLabel("Termina el").fill(dia(6));
+        await ponerDiaMes(cuando, "Empieza el", dia(1));
+        await ponerDiaMes(cuando, "Termina el", dia(6));
         // La etiqueta dice el nombre con su artículo (T2).
-        await cuando.getByLabel("Fecha del Día de la Madre").fill(dia(3));
+        await ponerDiaMes(cuando, "Fecha del Día de la Madre", dia(3));
         await cuando.getByRole("radio", { name: /Encendida ya/ }).check();
         await elegirEstilo(page, /Rosa sobre crema/);
       });
@@ -224,7 +225,7 @@ test("el Día de la Madre viste el sitio, con sus dos estilos, y al apagarse vue
       sqlLocal(`
         update public.tematicas
            set encendido = 'fechas', inicio = '${inicio}', fin = '${fin}',
-               fecha_evento = nullif('${evento}', '')::date, estilo = '${estilo}'
+               fecha_evento = nullif('${evento}', ''), estilo = '${estilo}'
          where slug = 'dia-de-la-madre';
       `);
       sqlLocal(`

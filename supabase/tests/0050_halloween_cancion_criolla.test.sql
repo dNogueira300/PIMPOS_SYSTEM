@@ -16,7 +16,9 @@
 -- Las fechas se escriben relativas a «hoy en Iquitos» para que la prueba no
 -- caduque.
 begin;
-select plan(53);
+create function pg_temp.md(n int) returns text language sql as
+  $f$ select to_char((now() at time zone 'America/Lima')::date + n, 'MM-DD') $f$;
+select plan(42);
 
 insert into auth.users (id, email, created_at, updated_at) values
   ('55555555-5555-5555-5555-555555555555', 'admin-0050@pimpos.test', now(), now());
@@ -32,11 +34,11 @@ select (now() at time zone 'America/Lima')::date as hoy,
 grant select on ref to anon, authenticated;
 
 -- Guarda una temática como lo hace el panel.
-create function pg_temp.guardar(p_slug text, p_inicio date, p_fin date, p_encendido text)
+create function pg_temp.guardar(p_slug text, p_inicio text, p_fin text, p_encendido text)
 returns void language sql as $$
   select public.guardar_tematica(
     (select id from public.tematicas where slug = p_slug),
-    jsonb_build_object('inicio', p_inicio::text, 'fin', p_fin::text, 'encendido', p_encendido,
+    jsonb_build_object('inicio', p_inicio, 'fin', p_fin, 'encendido', p_encendido,
                        'titulo', 'Prueba 0050'),
     '[]'::jsonb);
 $$;
@@ -49,7 +51,7 @@ select is((select count(*)::int from public.tematicas where slug in ('halloween'
 select is(
   (select concat_ws('|', nombre, inicio, fin, fecha_evento, estilo, encendido)
      from public.tematicas where slug = 'halloween'),
-  'Halloween|2027-10-25|2027-11-01|2027-10-31|calabaza-noche|fechas',
+  'Halloween|10-25|11-01|10-31|calabaza-noche|fechas',
   'Halloween, con sus fechas, «Noche de calabazas» y según fechas');
 select is(
   (select mensajes_cinta from public.tematicas where slug = 'halloween'),
@@ -63,8 +65,8 @@ select is(
 select is(
   (select concat_ws('|', nombre, inicio, fin, fecha_evento, estilo, encendido, encendido_hasta)
      from public.tematicas where slug = 'cancion-criolla'),
-  'Día de la Canción Criolla|2027-10-25|2027-11-01|2027-10-31|rojo-blanco|apagada|2027-11-01',
-  'la Canción Criolla, en las mismas fechas, «Rojo y blanco» y apagada hasta su fin');
+  'Día de la Canción Criolla|10-25|11-01|10-31|rojo-blanco|apagada',
+  'la Canción Criolla, en las mismas fechas, «Rojo y blanco» y apagada, sin fin (0051)');
 select is(
   (select mensajes_cinta from public.tematicas where slug = 'cancion-criolla'),
   array['Feliz día criollo', 'Pan para la jarana', 'Delivery a todo Iquitos'],
@@ -115,52 +117,52 @@ select lives_ok($$ update public.tematicas set estilo = 'rojo-blanco' where slug
 -- simula lo primero, y el bloque que usan las pruebas 0047–0049 y esta tiene
 -- que dejarlas igual: la Canción Criolla apagada y Halloween según fechas,
 -- lejos, en las mismas fechas.
-update public.tematicas set inicio = (select hoy - 20 from ref), fin = (select hoy - 10 from ref)
+update public.tematicas set inicio = pg_temp.md(-20), fin = pg_temp.md(-10)
  where slug = 'cancion-criolla';
-update public.tematicas set inicio = (select hoy - 20 from ref), fin = (select hoy - 10 from ref)
+update public.tematicas set inicio = pg_temp.md(-20), fin = pg_temp.md(-10)
  where slug = 'halloween';
 select lives_ok(
   $$
     alter table public.tematicas disable trigger tematicas_reglas;
     update public.tematicas
-       set inicio = (select hoy + 800 from ref), fin = (select hoy + 810 from ref), fecha_evento = null,
+       set inicio = pg_temp.md(320), fin = pg_temp.md(330), fecha_evento = null,
            encendido = case slug when 'cancion-criolla' then 'apagada' else 'fechas' end,
            encendido_desde = case slug when 'cancion-criolla' then (select hoy from ref) end,
-           encendido_hasta = case slug when 'cancion-criolla' then (select hoy + 810 from ref) end
+           encendido_hasta = null
      where slug in ('cancion-criolla', 'halloween');
     alter table public.tematicas enable trigger tematicas_reglas;
   $$,
   'el bloque de las fixtures funciona aunque la «Apagada» de fábrica haya caducado');
 select is(
-  (select string_agg(concat_ws('|', slug, encendido, inicio - (select hoy from ref),
-                               coalesce(encendido_hasta - (select hoy from ref), -1)), ',' order by slug)
+  (select string_agg(concat_ws('|', slug, encendido, inicio, coalesce(encendido_hasta::text, '-')), ','
+                     order by slug)
      from public.tematicas where slug in ('cancion-criolla', 'halloween')),
-  'cancion-criolla|apagada|800|810,halloween|fechas|800|-1',
+  'cancion-criolla|apagada|' || pg_temp.md(320) || '|-,halloween|fechas|' || pg_temp.md(320) || '|-',
   'y las deja lejos: la Canción Criolla apagada, Halloween según fechas');
 
 -- ---------------------------------------------------------------------------
 -- Solo una de las dos encendida
 -- ---------------------------------------------------------------------------
 -- Navidad y el Día de la Madre, lejos de todo lo que se mueve aquí.
-update public.tematicas set inicio = (select hoy + 600 from ref), fin = (select hoy + 610 from ref)
+update public.tematicas set inicio = pg_temp.md(200), fin = pg_temp.md(210)
  where slug = 'navidad';
-update public.tematicas set inicio = (select hoy + 700 from ref), fin = (select hoy + 710 from ref),
+update public.tematicas set inicio = pg_temp.md(250), fin = pg_temp.md(260),
        fecha_evento = null
  where slug = 'dia-de-la-madre';
 
 -- Las dos alrededor de hoy: Halloween según fechas, la Canción Criolla apagada.
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref),
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5),
        fecha_evento = null
  where slug = 'halloween';
 select lives_ok(
-  $$ update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref),
+  $$ update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5),
             fecha_evento = null
       where slug = 'cancion-criolla' $$,
   'la Canción Criolla apagada puede tener las mismas fechas que Halloween');
 select is(
   (select concat_ws('|', encendido, encendido_hasta) from public.tematicas where slug = 'cancion-criolla'),
-  concat_ws('|', 'apagada', (select hoy + 5 from ref)),
-  'y al cambiarle las fechas sigue apagada, hasta su fin nuevo');
+  'apagada',
+  'y al cambiarle las fechas sigue apagada, sin fin (0051)');
 select is(app.tematica_activa_id(), (select halloween from ref), 'Halloween es la activa');
 
 select throws_like(
@@ -191,18 +193,18 @@ select is(app.tematica_activa_id(), (select halloween from ref), 'Halloween vuel
 -- La excepción es solo entre alternativas
 -- ---------------------------------------------------------------------------
 select throws_like(
-  $$ update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref)
+  $$ update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5)
       where slug = 'navidad' $$,
   '%Cambia las fechas de una de las dos%',
   'Navidad sobre Halloween choca, con la frase de siempre');
 update public.tematicas set encendido = 'apagada' where slug = 'halloween';
 select throws_like(
-  $$ update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref)
+  $$ update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5)
       where slug = 'navidad' $$,
   '%Cambia las fechas de una de las dos%',
   'aunque las dos alternativas estén apagadas: Navidad no es su alternativa');
 select throws_like(
-  $$ update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref),
+  $$ update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5),
             encendido = 'apagada'
       where slug = 'dia-de-la-madre' $$,
   '%Cambia las fechas de una de las dos%',
@@ -211,17 +213,17 @@ update public.tematicas set encendido = 'fechas' where slug = 'halloween';
 
 -- Navidad apagada a la que le cambian las fechas sigue volviendo a según fechas.
 update public.tematicas set encendido = 'apagada' where slug = 'navidad';
-update public.tematicas set inicio = (select hoy + 601 from ref) where slug = 'navidad';
+update public.tematicas set inicio = pg_temp.md(201) where slug = 'navidad';
 select is((select encendido from public.tematicas where slug = 'navidad'), 'fechas',
   'Navidad apagada vuelve a según fechas al cambiarle las fechas, como siempre');
 
 -- Ni la Canción Criolla encendida a mano conserva lo manual al cambiar fechas.
 update public.tematicas set encendido = 'apagada' where slug = 'halloween';
 update public.tematicas set encendido = 'encendida' where slug = 'cancion-criolla';
-update public.tematicas set fin = (select hoy + 6 from ref) where slug = 'cancion-criolla';
+update public.tematicas set fin = pg_temp.md(6) where slug = 'cancion-criolla';
 select is((select encendido from public.tematicas where slug = 'cancion-criolla'), 'fechas',
   'la alternativa encendida a mano vuelve a según fechas al cambiarle las fechas');
-update public.tematicas set encendido = 'apagada', fin = (select hoy + 5 from ref)
+update public.tematicas set encendido = 'apagada', fin = pg_temp.md(5)
  where slug = 'cancion-criolla';
 update public.tematicas set encendido = 'fechas' where slug = 'halloween';
 select is((select encendido from public.tematicas where slug = 'cancion-criolla'), 'apagada',
@@ -233,86 +235,28 @@ select is((select encendido from public.tematicas where slug = 'cancion-criolla'
 set local role authenticated;
 set local request.jwt.claims = '{"sub": "55555555-5555-5555-5555-555555555555", "rol": "administrador"}';
 select lives_ok(
-  $$ select pg_temp.guardar('cancion-criolla', (select hoy from ref), (select hoy + 6 from ref), 'apagada') $$,
+  $$ select pg_temp.guardar('cancion-criolla', pg_temp.md(0), pg_temp.md(6), 'apagada') $$,
   'el panel guarda la Canción Criolla apagada con fechas que cruzan las de Halloween');
 select is(
   (select concat_ws('|', encendido, encendido_hasta) from public.tematicas where slug = 'cancion-criolla'),
-  concat_ws('|', 'apagada', (select hoy + 6 from ref)),
-  'y sigue apagada, hasta su fin nuevo');
+  'apagada',
+  'y sigue apagada, sin fin');
 select lives_ok(
-  $$ select pg_temp.guardar('cancion-criolla', (select hoy + 365 from ref), (select hoy + 372 from ref),
+  $$ select pg_temp.guardar('cancion-criolla', pg_temp.md(10), pg_temp.md(17),
                             'apagada') $$,
-  'con las fechas del año siguiente, que aún no cruzan nada');
+  'con otras fechas, que aún no cruzan nada');
 select is((select encendido from public.tematicas where slug = 'cancion-criolla'), 'apagada',
   'también sigue apagada (no pasa sola a según fechas)');
 select lives_ok(
-  $$ select pg_temp.guardar('halloween', (select hoy + 365 from ref), (select hoy + 372 from ref), 'fechas') $$,
+  $$ select pg_temp.guardar('halloween', pg_temp.md(10), pg_temp.md(17), 'fechas') $$,
   'y después Halloween se guarda con esas mismas fechas, según fechas');
 select throws_like(
-  $$ select pg_temp.guardar('cancion-criolla', (select hoy + 365 from ref), (select hoy + 372 from ref),
+  $$ select pg_temp.guardar('cancion-criolla', pg_temp.md(10), pg_temp.md(17),
                             'fechas') $$,
   '%deja una de las dos «Apagada»%',
   'el panel tampoco deja las dos según fechas');
 
--- ---------------------------------------------------------------------------
--- El año siguiente: las dos con fechas que ya pasaron
--- ---------------------------------------------------------------------------
 reset role;
-set local request.jwt.claims = '{}';
-update public.tematicas set inicio = (select hoy - 20 from ref), fin = (select hoy - 10 from ref)
- where slug = 'halloween';
-select lives_ok(
-  $$ update public.tematicas set inicio = (select hoy - 20 from ref), fin = (select hoy - 10 from ref)
-      where slug = 'cancion-criolla' $$,
-  'dos campañas que ya terminaron no se cruzan');
-select is(
-  (select concat_ws('|', encendido, encendido_hasta < (select hoy from ref))
-     from public.tematicas where slug = 'cancion-criolla'),
-  'apagada|t',
-  'la Canción Criolla quedó con una «Apagada» caducada, como el año siguiente');
-select is((select encendido from public.tematicas where slug = 'halloween'), 'fechas',
-  'y Halloween según fechas, ya pasadas');
-
-set local role authenticated;
-set local request.jwt.claims = '{"sub": "55555555-5555-5555-5555-555555555555", "rol": "administrador"}';
-select lives_ok(
-  $$ select pg_temp.guardar('cancion-criolla', (select hoy + 30 from ref), (select hoy + 37 from ref),
-                            'apagada') $$,
-  'el año siguiente, la que no se celebra se guarda con sus fechas nuevas y apagada');
-select is(
-  (select concat_ws('|', encendido, encendido_hasta) from public.tematicas where slug = 'cancion-criolla'),
-  concat_ws('|', 'apagada', (select hoy + 37 from ref)),
-  'y queda apagada hasta el fin de la campaña nueva');
-select lives_ok(
-  $$ select pg_temp.guardar('halloween', (select hoy + 30 from ref), (select hoy + 37 from ref), 'fechas') $$,
-  'y la que se celebra, con las mismas fechas y según fechas');
-select is((select encendido from public.tematicas where slug = 'halloween'), 'fechas', 'queda según fechas');
-
--- Al revés: la que se celebraba (Halloween) caducada y la otra según fechas
--- pasadas; el panel guarda primero la que no se celebra.
-reset role;
-set local request.jwt.claims = '{}';
-update public.tematicas set encendido = 'apagada' where slug = 'cancion-criolla';
-update public.tematicas set inicio = (select hoy - 20 from ref), fin = (select hoy - 10 from ref)
- where slug = 'cancion-criolla';
-update public.tematicas set encendido = 'apagada' where slug = 'halloween';
-update public.tematicas set inicio = (select hoy - 20 from ref), fin = (select hoy - 10 from ref)
- where slug = 'halloween';
-select is(
-  (select string_agg(encendido, '|' order by slug) from public.tematicas
-    where slug in ('halloween', 'cancion-criolla')),
-  'apagada|apagada', 'las dos con una «Apagada» caducada');
-set local role authenticated;
-set local request.jwt.claims = '{"sub": "55555555-5555-5555-5555-555555555555", "rol": "administrador"}';
-select lives_ok(
-  $$ select pg_temp.guardar('halloween', (select hoy + 30 from ref), (select hoy + 37 from ref), 'fechas') $$,
-  'guardar una con fechas nuevas no choca con la otra, todavía en las pasadas');
-select lives_ok(
-  $$ select pg_temp.guardar('cancion-criolla', (select hoy + 30 from ref), (select hoy + 37 from ref),
-                            'apagada') $$,
-  'y la otra se guarda después, apagada, en las mismas fechas');
-reset role;
-select is(app.tematica_activa_id(), null::uuid, 'hoy no hay ninguna activa (la campaña es dentro de un mes)');
 
 -- ---------------------------------------------------------------------------
 -- Las restricciones, con su nombre
