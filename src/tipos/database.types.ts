@@ -2507,7 +2507,7 @@ export type Database = {
         Insert: {
           entradilla?: string | null
           estilo?: string | null
-          fecha_evento?: string | null
+          fecha_evento?: never
           mensajes_cinta?: string[] | null
           nombre?: string | null
           slug?: string | null
@@ -2517,7 +2517,7 @@ export type Database = {
         Update: {
           entradilla?: string | null
           estilo?: string | null
-          fecha_evento?: string | null
+          fecha_evento?: never
           mensajes_cinta?: string[] | null
           nombre?: string | null
           slug?: string | null
@@ -2529,6 +2529,9 @@ export type Database = {
       tematicas_panel: {
         Row: {
           activa: boolean | null
+          campana_evento: string | null
+          campana_fin: string | null
+          campana_inicio: string | null
           created_at: string | null
           created_by: string | null
           encendido: string | null
@@ -2548,50 +2551,6 @@ export type Database = {
           titulo: string | null
           updated_at: string | null
           updated_by: string | null
-        }
-        Insert: {
-          activa?: never
-          created_at?: string | null
-          created_by?: string | null
-          encendido?: string | null
-          encendido_desde?: string | null
-          encendido_hasta?: string | null
-          encendido_vigente?: never
-          entradilla?: string | null
-          estilo?: string | null
-          fecha_evento?: string | null
-          fin?: string | null
-          id?: string | null
-          inicio?: string | null
-          mensajes_cinta?: string[] | null
-          nombre?: string | null
-          slug?: string | null
-          texto_aviso?: string | null
-          titulo?: string | null
-          updated_at?: string | null
-          updated_by?: string | null
-        }
-        Update: {
-          activa?: never
-          created_at?: string | null
-          created_by?: string | null
-          encendido?: string | null
-          encendido_desde?: string | null
-          encendido_hasta?: string | null
-          encendido_vigente?: never
-          entradilla?: string | null
-          estilo?: string | null
-          fecha_evento?: string | null
-          fin?: string | null
-          id?: string | null
-          inicio?: string | null
-          mensajes_cinta?: string[] | null
-          nombre?: string | null
-          slug?: string | null
-          texto_aviso?: string | null
-          titulo?: string | null
-          updated_at?: string | null
-          updated_by?: string | null
         }
         Relationships: []
       }

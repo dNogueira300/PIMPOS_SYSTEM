@@ -2,6 +2,7 @@
 
 import { BarraGuardar } from "@/components/panel/barra-guardar";
 import { Campo } from "@/components/panel/campo";
+import { CampoDiaMes } from "@/components/panel/campo-dia-mes";
 import {
   EditorProductosTemporada,
   type ProductoDeTemporada,
@@ -10,6 +11,7 @@ import { FormularioPanel } from "@/components/panel/formulario-panel";
 import { PestanasFormulario } from "@/components/panel/pestanas-formulario";
 import { guardarTematica } from "@/lib/acciones/tematicas";
 import { claveDeBorrador } from "@/lib/panel/borrador";
+import { alternativaDe } from "@/lib/tematicas/disenos";
 import { vuelveASegunFechas } from "@/lib/tematicas/estado";
 import { opcionesDeEstilo, type Estilo } from "@/lib/tematicas/estilos";
 import { nombreConDe } from "@/lib/tematicas/nombre";
@@ -19,6 +21,7 @@ export type TematicaEditable = {
   id: string;
   slug: string;
   nombre: string;
+  /** Día y mes, «12-01»: valen para todos los años (0051). */
   inicio: string;
   fin: string;
   fecha_evento: string | null;
@@ -36,7 +39,8 @@ const OPCIONES_ENCENDIDO = [
   {
     valor: "fechas",
     nombre: "Según fechas",
-    ayuda: "Se enciende sola el día que empieza y se apaga sola el día después de que termina.",
+    ayuda:
+      "Se enciende sola cada año el día que empieza y se apaga sola el día después de que termina.",
   },
   {
     valor: "encendida",
@@ -46,7 +50,8 @@ const OPCIONES_ENCENDIDO = [
   {
     valor: "apagada",
     nombre: "Apagada",
-    ayuda: "No se enciende hasta el día que termina, aunque esté dentro de sus fechas.",
+    ayuda:
+      "No se enciende este año, aunque esté dentro de sus fechas. El año que viene vuelve sola.",
   },
 ] as const;
 
@@ -66,6 +71,12 @@ export function FormularioTematica({
   // cambiar las fechas (0050): ahí la frase de siempre mentiría. Lo dice el
   // catálogo, no el nombre leído de la otra: si esa lectura falla, no miente.
   const manual = vuelveASegunFechas(tematica.slug, tematica.encendido_vigente);
+  // La «Apagada» de una alternativa no caduca (0051): es la fiesta que no se celebra.
+  const opciones = OPCIONES_ENCENDIDO.map((o) =>
+    o.valor === "apagada" && alternativaDe(tematica.slug)
+      ? { ...o, ayuda: "No se enciende ningún año, hasta que la cambies." }
+      : o,
+  );
   return (
     <FormularioPanel
       clave={claveDeBorrador("tematica", tematica.id)}
@@ -83,25 +94,23 @@ export function FormularioTematica({
             campos: ["inicio", "fin", "fecha_evento", "encendido"],
             contenido: (
               <>
+                <p className="text-muted-foreground text-sm">
+                  Solo el día y el mes: valen para todos los años, no hay que volver a ponerlos.
+                </p>
                 <div className="grid gap-4 sm:grid-cols-2">
-                  <Campo nombre="inicio" etiqueta="Empieza el">
-                    {(p) => <input {...p} type="date" defaultValue={tematica.inicio} />}
-                  </Campo>
-                  <Campo nombre="fin" etiqueta="Termina el">
-                    {(p) => <input {...p} type="date" defaultValue={tematica.fin} />}
-                  </Campo>
+                  <CampoDiaMes nombre="inicio" etiqueta="Empieza el" valor={tematica.inicio} />
+                  <CampoDiaMes nombre="fin" etiqueta="Termina el" valor={tematica.fin} />
                 </div>
-                <Campo
+                <CampoDiaMes
                   nombre="fecha_evento"
                   etiqueta={`Fecha ${nombreConDe(tematica.slug, tematica.nombre)}`}
+                  valor={tematica.fecha_evento}
                   opcional
                   ayuda="Para la cuenta regresiva de la portada: «Faltan 12 días»."
-                >
-                  {(p) => <input {...p} type="date" defaultValue={tematica.fecha_evento ?? ""} />}
-                </Campo>
+                />
                 <fieldset className="flex flex-col gap-2" data-campo="encendido">
                   <legend className="mb-1 text-sm font-semibold">Cómo se enciende</legend>
-                  {OPCIONES_ENCENDIDO.map((o) => (
+                  {opciones.map((o) => (
                     <label
                       key={o.valor}
                       className="bg-card flex min-h-11 items-center gap-3 rounded-md border p-3"

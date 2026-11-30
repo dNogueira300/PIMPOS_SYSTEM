@@ -10,9 +10,11 @@
 --   · que solo la administración guarde temáticas.
 --
 -- Las fechas se escriben relativas a «hoy en Iquitos» para que la prueba no
--- caduque. Como en esta entrega solo existe Navidad, se crea una segunda
+-- caduque (desde 0051 se guardan como día y mes, `pg_temp.md`). Como en esta entrega solo existe Navidad, se crea una segunda
 -- temática de fixture quitando el `check` del slug dentro de la transacción.
 begin;
+create function pg_temp.md(n int) returns text language sql as
+  $f$ select to_char((now() at time zone 'America/Lima')::date + n, 'MM-DD') $f$;
 select plan(52);
 
 insert into auth.users (id, email, created_at, updated_at) values
@@ -39,10 +41,10 @@ grant select on ref to anon, authenticated;
 -- reglas la pasaría a «según fechas», chocando con Halloween (0050 lo prueba).
 alter table public.tematicas disable trigger tematicas_reglas;
 update public.tematicas
-   set inicio = (select hoy + 800 from ref), fin = (select hoy + 810 from ref), fecha_evento = null,
+   set inicio = pg_temp.md(320), fin = pg_temp.md(330), fecha_evento = null,
        encendido = case slug when 'cancion-criolla' then 'apagada' else 'fechas' end,
        encendido_desde = case slug when 'cancion-criolla' then (select hoy from ref) end,
-       encendido_hasta = case slug when 'cancion-criolla' then (select hoy + 810 from ref) end
+       encendido_hasta = null
  where slug in ('cancion-criolla', 'halloween');
 alter table public.tematicas enable trigger tematicas_reglas;
 
@@ -56,17 +58,17 @@ select paneton, 'paneton-0047.webp', 'Panetón de prueba', true from ref;
 -- Primero el Día de la Madre (0049), lejos de todo lo que esta prueba mueve: si
 -- no, mover Navidad podría cruzarse con sus fechas de fábrica según el día en
 -- que corra (de mediados de enero a fin de enero).
-update public.tematicas set inicio = (select hoy + 400 from ref), fin = (select hoy + 410 from ref),
+update public.tematicas set inicio = pg_temp.md(280), fin = pg_temp.md(290),
        fecha_evento = null
  where slug = 'dia-de-la-madre';
-update public.tematicas set inicio = (select hoy + 100 from ref), fin = (select hoy + 110 from ref)
+update public.tematicas set inicio = pg_temp.md(100), fin = pg_temp.md(110)
  where slug = 'navidad';
 alter table public.tematicas drop constraint tematicas_slug_conocido;
 -- La temática de prueba no tiene diseño en el código: desde 0049 cada temática
 -- admite solo sus estilos, y esta no tiene ninguno.
 alter table public.tematicas drop constraint tematicas_estilo_de_su_tematica;
 insert into public.tematicas (slug, nombre, inicio, fin, estilo)
-select 'prueba-0047', 'San Prueba', hoy + 30, hoy + 40, 'noche' from ref;
+select 'prueba-0047', 'San Prueba', pg_temp.md(30), pg_temp.md(40), 'noche' from ref;
 alter table ref add column prueba uuid;
 update ref set prueba = (select id from public.tematicas where slug = 'prueba-0047');
 
@@ -87,11 +89,11 @@ select ok(has_function_privilege('service_role', 'app.tematica_activa_id()', 'ex
 -- ---------------------------------------------------------------------------
 -- Cuál está activa: fechas y modo
 -- ---------------------------------------------------------------------------
-update public.tematicas set inicio = (select hoy + 10 from ref), fin = (select hoy + 20 from ref)
+update public.tematicas set inicio = pg_temp.md(10), fin = pg_temp.md(20)
  where slug = 'navidad';
 select is(app.tematica_activa_id(), null, 'con las fechas por llegar, ninguna está activa');
 
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref)
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5)
  where slug = 'navidad';
 select is(app.tematica_activa_id(), (select navidad from ref), 'dentro de sus fechas, Navidad está activa');
 
@@ -102,12 +104,12 @@ select is(
   (select hoy + 5 from ref), 'lo manual caduca en la fecha de fin');
 
 -- Punto 3: cambiar las fechas devuelve la temática a «según fechas».
-update public.tematicas set fin = (select hoy + 6 from ref) where slug = 'navidad';
+update public.tematicas set fin = pg_temp.md(6) where slug = 'navidad';
 select is((select encendido from public.tematicas where slug = 'navidad'), 'fechas',
   'cambiar las fechas vuelve a «según fechas»');
 select is(app.tematica_activa_id(), (select navidad from ref), 'y vuelve a estar activa por fechas');
 
-update public.tematicas set inicio = (select hoy + 10 from ref), fin = (select hoy + 20 from ref)
+update public.tematicas set inicio = pg_temp.md(10), fin = pg_temp.md(20)
  where slug = 'navidad';
 update public.tematicas set encendido = 'encendida' where slug = 'navidad';
 select is(app.tematica_activa_id(), (select navidad from ref),
@@ -123,7 +125,7 @@ select is((select encendido_desde from public.tematicas where slug = 'navidad'),
 
 -- Hallazgo 10a: encendida antes de su inicio, su ventana empieza hoy.
 select throws_ok(
-  $$ update public.tematicas set inicio = (select hoy + 2 from ref), fin = (select hoy + 5 from ref)
+  $$ update public.tematicas set inicio = pg_temp.md(2), fin = pg_temp.md(5)
       where slug = 'prueba-0047' $$,
   'P0001', 'Las fechas se cruzan con «Navidad». Cambia las fechas de una de las dos.',
   'no cabe otra temática entre el día en que se encendió a mano y su inicio');
@@ -132,7 +134,7 @@ select throws_ok(
 alter table public.tematicas disable trigger tematicas_reglas;
 update public.tematicas
    set encendido = 'encendida', encendido_desde = (select hoy - 30 from ref), encendido_hasta = (select hoy - 1 from ref),
-       inicio = (select hoy - 30 from ref), fin = (select hoy - 1 from ref)
+       inicio = pg_temp.md(-30), fin = pg_temp.md(-1)
  where slug = 'navidad';
 alter table public.tematicas enable trigger tematicas_reglas;
 select is(app.tematica_activa_id(), null, 'pasada la fecha de fin, lo encendido a mano se apaga');
@@ -144,26 +146,28 @@ select lives_ok(
   'con lo manual caducado se puede seguir editando la temática');
 select is((select encendido from public.tematicas where slug = 'navidad'), 'fechas',
   'y al guardar queda en «según fechas»');
-select throws_ok(
+-- Sin año, una campaña no «pasa» (0051): encendida a mano vale hasta el fin de
+-- la próxima, que aquí pisa a las demás temáticas, que caen antes.
+select throws_like(
   $$ update public.tematicas set encendido = 'encendida' where slug = 'navidad' $$,
-  'P0001', 'Las fechas de esta campaña ya pasaron: pon primero las de este año.',
-  'no se enciende a mano una campaña con las fechas pasadas');
+  'Las fechas se cruzan con%',
+  'encendida a mano hasta el fin de su próxima campaña, no puede pisar a otra');
 
 -- ---------------------------------------------------------------------------
 -- Punto 4: una sola activa a la vez
 -- ---------------------------------------------------------------------------
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref)
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5)
  where slug = 'navidad';
 select throws_ok(
   $$ update public.tematicas set encendido = 'encendida' where slug = 'prueba-0047' $$,
   'P0001', 'Las fechas se cruzan con «Navidad». Cambia las fechas de una de las dos.',
   'encender una temática con otra activa se rechaza');
 select throws_ok(
-  $$ update public.tematicas set inicio = (select hoy + 3 from ref) where slug = 'prueba-0047' $$,
+  $$ update public.tematicas set inicio = pg_temp.md(3) where slug = 'prueba-0047' $$,
   'P0001', 'Las fechas se cruzan con «Navidad». Cambia las fechas de una de las dos.',
   'mover unas fechas encima de otra temática se rechaza');
 select lives_ok(
-  $$ update public.tematicas set inicio = (select hoy + 6 from ref) where slug = 'prueba-0047' $$,
+  $$ update public.tematicas set inicio = pg_temp.md(6) where slug = 'prueba-0047' $$,
   'unas fechas pegadas, sin solaparse, sí valen');
 
 -- ---------------------------------------------------------------------------
@@ -174,9 +178,9 @@ select navidad, paneton, true, 0 from ref
 union all select navidad, ciabatta, false, 1 from ref;
 
 -- Navidad fuera de fechas (primero se aparta la fixture, que quedó en hoy+6).
-update public.tematicas set inicio = (select hoy + 30 from ref), fin = (select hoy + 40 from ref)
+update public.tematicas set inicio = pg_temp.md(30), fin = pg_temp.md(40)
  where slug = 'prueba-0047';
-update public.tematicas set inicio = (select hoy + 10 from ref), fin = (select hoy + 20 from ref)
+update public.tematicas set inicio = pg_temp.md(10), fin = pg_temp.md(20)
  where slug = 'navidad';
 
 set local role anon;
@@ -195,7 +199,7 @@ select is((select count(*)::int from public.tematicas), 0, 'y el público no lee
 reset role;
 
 -- Navidad activa.
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref)
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5)
  where slug = 'navidad';
 set local role anon;
 select is((select count(*)::int from public.productos_publicos where id = (select paneton from ref)), 1,
@@ -213,9 +217,9 @@ reset role;
 -- Punto 1: con dos temáticas que lo venden, basta una activa.
 insert into public.tematica_productos (tematica_id, producto_id, solo_temporada)
 select prueba, paneton, true from ref;
-update public.tematicas set inicio = (select hoy + 10 from ref), fin = (select hoy + 20 from ref)
+update public.tematicas set inicio = pg_temp.md(10), fin = pg_temp.md(20)
  where slug = 'navidad';
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 5 from ref)
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(5)
  where slug = 'prueba-0047';
 set local role anon;
 select is((select count(*)::int from public.productos_publicos where id = (select paneton from ref)), 1,
@@ -230,7 +234,7 @@ set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", 
 select lives_ok(
   $$ select public.guardar_tematica(
        (select navidad from ref),
-       jsonb_build_object('inicio', (select hoy + 10 from ref)::text, 'fin', (select hoy + 20 from ref)::text,
+       jsonb_build_object('inicio', pg_temp.md(10), 'fin', pg_temp.md(20),
                           'fecha_evento', null, 'encendido', 'fechas', 'texto_aviso', 'Ya llegan los panetones',
                           'mensajes_cinta', jsonb_build_array('Feliz Navidad', 'Delivery a todo Iquitos'),
                           'titulo', 'Lo de esta Navidad', 'entradilla', null),
@@ -245,7 +249,7 @@ select is((select mensajes_cinta from public.tematicas where slug = 'navidad'),
 select lives_ok(
   $$ select public.guardar_tematica(
        (select navidad from ref),
-       jsonb_build_object('inicio', (select hoy + 10 from ref)::text, 'fin', (select hoy + 20 from ref)::text,
+       jsonb_build_object('inicio', pg_temp.md(10), 'fin', pg_temp.md(20),
                           'encendido', 'fechas', 'titulo', 'Lo de esta Navidad'),
        jsonb_build_array(
          jsonb_build_object('producto_id', (select ciabatta from ref), 'solo_temporada', false),
@@ -272,12 +276,12 @@ select is((select titulo from public.tematicas where slug = 'navidad'), 'Lo de e
 
 -- Volver a encender desde el panel una temática cuyo encendido a mano caducó:
 -- el formulario manda «encendida» y la fila guardada también dice «encendida».
-update public.tematicas set inicio = (select hoy + 200 from ref), fin = (select hoy + 210 from ref)
+update public.tematicas set inicio = pg_temp.md(200), fin = pg_temp.md(210)
  where slug = 'prueba-0047';
 alter table public.tematicas disable trigger tematicas_reglas;
 update public.tematicas
    set encendido = 'encendida', encendido_desde = (select hoy - 30 from ref), encendido_hasta = (select hoy - 1 from ref),
-       inicio = (select hoy - 30 from ref), fin = (select hoy - 1 from ref)
+       inicio = pg_temp.md(-30), fin = pg_temp.md(-1)
  where slug = 'navidad';
 alter table public.tematicas enable trigger tematicas_reglas;
 set local role authenticated;
@@ -285,7 +289,7 @@ set local request.jwt.claims = '{"sub": "22222222-2222-2222-2222-222222222222", 
 select lives_ok(
   $$ select public.guardar_tematica(
        (select navidad from ref),
-       jsonb_build_object('inicio', (select hoy + 10 from ref)::text, 'fin', (select hoy + 20 from ref)::text,
+       jsonb_build_object('inicio', pg_temp.md(10), 'fin', pg_temp.md(20),
                           'encendido', 'encendida', 'titulo', 'Lo de esta Navidad'),
        '[]'::jsonb) $$,
   'con fechas nuevas, se vuelve a encender a mano una temática que había caducado');

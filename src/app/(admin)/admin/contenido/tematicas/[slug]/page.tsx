@@ -3,7 +3,6 @@ import { Suspense } from "react";
 
 import { EncabezadoPanel } from "@/components/panel/encabezado-panel";
 import { exigirAcceso } from "@/lib/auth/sesion";
-import { hoyEnLima } from "@/lib/insumos/periodo";
 import { crearClienteServidor } from "@/lib/supabase/servidor";
 import { comoEncendido, describirEstado } from "@/lib/tematicas/estado";
 import { alternativaDe } from "@/lib/tematicas/disenos";
@@ -33,7 +32,7 @@ async function Editor({
   const { data: t } = await supabase
     .from("tematicas_panel")
     .select(
-      "id, nombre, inicio, fin, fecha_evento, encendido_vigente, encendido_hasta, activa, estilo, texto_aviso, mensajes_cinta, titulo, entradilla",
+      "id, nombre, inicio, fin, fecha_evento, encendido_vigente, encendido_hasta, activa, estilo, texto_aviso, mensajes_cinta, titulo, entradilla, campana_inicio, campana_fin",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -88,16 +87,13 @@ async function Editor({
     titulo: t.titulo,
     entradilla: t.entradilla,
   };
-  const estado = describirEstado(
-    {
-      activa: t.activa ?? false,
-      encendido_vigente: tematica.encendido_vigente,
-      inicio: tematica.inicio,
-      fin: tematica.fin,
-      encendido_hasta: t.encendido_hasta,
-    },
-    hoyEnLima(new Date()),
-  );
+  const estado = describirEstado({
+    activa: t.activa ?? false,
+    encendido_vigente: tematica.encendido_vigente,
+    inicio: t.campana_inicio ?? "",
+    fin: t.campana_fin ?? "",
+    encendido_hasta: t.encendido_hasta,
+  });
 
   return (
     <>

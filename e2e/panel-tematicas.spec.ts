@@ -3,7 +3,9 @@ import { expect, test, type Page } from "@playwright/test";
 import { sqlLocal } from "./ayudas/base";
 import { conCerrojo } from "./ayudas/cerrojo";
 import { entrarComo } from "./ayudas/sesion";
-import { apartarLasDemas } from "./ayudas/tematicas";
+import { diaMesEnPalabras } from "../src/lib/tematicas/dias";
+
+import { apartarLasDemas, ponerDiaMes } from "./ayudas/tematicas";
 import { borrarUsuario } from "./ayudas/usuarios";
 
 /**
@@ -22,7 +24,8 @@ function dia(dias: number): string {
 }
 /** Las tarjetas de la lista (a 375 px la tabla está oculta, pero sigue en el DOM). */
 const lista = (page: Page) => page.getByRole("list", { name: "Temáticas de temporada" });
-const diaYMes = (fecha: string) => fecha.split("-").reverse().slice(0, 2).join("/");
+/** «26 de diciembre», como lo escribe el panel. */
+const diaYMes = diaMesEnPalabras;
 
 /** Devuelve Navidad a como la deja la migración, y borra el producto de prueba. */
 function limpiar(slug: string) {
@@ -33,14 +36,14 @@ function limpiar(slug: string) {
      where producto_id in (select id from public.productos where slug = '${slug}');
     delete from public.productos where slug = '${slug}';
     update public.tematicas
-       set encendido = 'fechas', inicio = '2026-12-01', fin = '2026-12-26', fecha_evento = '2026-12-25'
+       set encendido = 'fechas', inicio = '12-01', fin = '12-26', fecha_evento = '12-25'
      where slug = 'navidad';
   `);
 }
 
 test("encender Navidad a mano publica lo de temporada y apagarla lo esconde", async ({ page }) => {
   // Puede esperar a que termine la del sitio (`tematica-navidad.spec.ts`).
-  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten siete pruebas.
+  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten ocho pruebas.
   test.setTimeout(600_000);
   // Las dos pruebas que encienden Navidad escriben la misma fila: una a la vez.
   await conCerrojo("tematicas", async () => {
@@ -73,8 +76,8 @@ test("encender Navidad a mano publica lo de temporada y apagarla lo esconde", as
       // Cuándo: fechas por llegar y «Encendida ya».
       await page.getByRole("tab", { name: "Cuándo" }).click();
       const cuando = page.getByRole("tabpanel", { name: "Cuándo" });
-      await cuando.getByLabel("Empieza el").fill(dia(5));
-      await cuando.getByLabel("Termina el").fill(dia(30));
+      await ponerDiaMes(cuando, "Empieza el", dia(5));
+      await ponerDiaMes(cuando, "Termina el", dia(30));
       await cuando.getByRole("radio", { name: /Encendida ya/ }).check();
       await page.getByRole("button", { name: "Guardar" }).click();
       await page.waitForURL("/admin/contenido/tematicas");
@@ -143,7 +146,7 @@ test("cada temática enseña solo sus estilos, y el Día de la Madre guarda el s
   page,
 }) => {
   // Escribe en la fila del Día de la Madre: con el cerrojo de las temáticas.
-  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten siete pruebas.
+  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten ocho pruebas.
   test.setTimeout(600_000);
   await conCerrojo("tematicas", async () => {
     const usuario = await entrarComo(page, "administrador");
@@ -185,24 +188,24 @@ test("Halloween y la Canción Criolla: cada una con sus estilos, y solo una ence
   page,
 }) => {
   // Escribe en las filas de Halloween y la Canción Criolla: con el cerrojo de las temáticas.
-  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten siete pruebas.
+  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten ocho pruebas.
   test.setTimeout(600_000);
   await conCerrojo("tematicas", async () => {
-    // Las dos lejos de todo (Navidad y el Día de la Madre tienen fechas fijas,
-    // y `apartarLasDemas` usa de hoy+400 a hoy+470), en un estado conocido: la
-    // Canción Criolla apagada y Halloween según fechas. Se escribe entero, sin
-    // pasar por las reglas, porque no se sabe cómo están hoy: del 25/10 al
-    // 01/11/2027 `preparar` deja Halloween apagada, y desde el 02/11/2027 la
-    // «Apagada» de fábrica ya caducó. En una transacción: el `alter table`
-    // bloquea la tabla hasta el final, así nadie escribe sin las reglas.
+    // Las dos en sus días de fábrica, que no se cruzan con Navidad ni con el
+    // Día de la Madre, en un estado conocido: la Canción Criolla apagada (sin
+    // fin, 0051) y Halloween según fechas. Se
+    // escribe entero, sin pasar por las reglas, porque no se sabe cómo están
+    // hoy: la semana de su campaña `preparar` deja Halloween apagada. En una
+    // transacción: el `alter table` bloquea la tabla hasta el final, así nadie
+    // escribe sin las reglas.
     sqlLocal(`
       begin;
       alter table public.tematicas disable trigger tematicas_reglas;
       update public.tematicas
-         set inicio = '${dia(500)}', fin = '${dia(507)}', fecha_evento = null,
+         set inicio = '10-25', fin = '11-01', fecha_evento = null,
              encendido = case slug when 'cancion-criolla' then 'apagada' else 'fechas' end,
              encendido_desde = case slug when 'cancion-criolla' then '${dia(0)}'::date end,
-             encendido_hasta = case slug when 'cancion-criolla' then '${dia(507)}'::date end
+             encendido_hasta = null
        where slug in ('cancion-criolla', 'halloween');
       alter table public.tematicas enable trigger tematicas_reglas;
       commit;
@@ -239,16 +242,16 @@ test("Halloween y la Canción Criolla: cada una con sus estilos, y solo una ence
       await expect(estilos(page).nth(0)).toHaveAccessibleName(/Rojo y blanco/);
       await expect(estilos(page).nth(1)).toHaveAccessibleName(/Balcón limeño/);
 
-      // Cambiarle las fechas la deja apagada.
+      // Cambiarle las fechas la deja apagada, y sin fin.
       await page.getByRole("tab", { name: "Cuándo" }).click();
-      await cuando(page).getByLabel("Termina el").fill(dia(508));
+      await ponerDiaMes(cuando(page), "Termina el", "2000-11-02");
       await page.getByRole("button", { name: "Guardar" }).click();
       await page.waitForURL("/admin/contenido/tematicas");
       expect(
         sqlLocal(
-          `select concat_ws('|', encendido, fin) from public.tematicas where slug = 'cancion-criolla'`,
+          `select concat_ws('|', encendido, fin, coalesce(encendido_hasta::text, 'sin fin')) from public.tematicas where slug = 'cancion-criolla'`,
         ).trim(),
-      ).toBe(`apagada|${dia(508)}`);
+      ).toBe("apagada|11-02|sin fin");
 
       // Las dos según fechas, no: la frase dice qué hacer.
       await page.goto("/admin/contenido/tematicas/cancion-criolla");
@@ -269,10 +272,10 @@ test("Halloween y la Canción Criolla: cada una con sus estilos, y solo una ence
       // Como las deja la migración: primero la apagada.
       sqlLocal(`
         update public.tematicas
-           set encendido = 'apagada', inicio = '2027-10-25', fin = '2027-11-01', fecha_evento = '2027-10-31'
+           set encendido = 'apagada', inicio = '10-25', fin = '11-01', fecha_evento = '10-31'
          where slug = 'cancion-criolla';
         update public.tematicas
-           set encendido = 'fechas', inicio = '2027-10-25', fin = '2027-11-01', fecha_evento = '2027-10-31'
+           set encendido = 'fechas', inicio = '10-25', fin = '11-01', fecha_evento = '10-31'
          where slug = 'halloween';
       `);
       await borrarUsuario(usuario.id);

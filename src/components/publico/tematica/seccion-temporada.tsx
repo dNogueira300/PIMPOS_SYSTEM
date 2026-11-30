@@ -79,13 +79,14 @@ export function SeccionTemporada({
 
         {/* El mismo reparto que «Lo que horneamos hoy»: con una o dos tarjetas,
           al lado de la pizarra y no encima, para no dejar una fila medio
-          vacía. */}
+          vacía. Sin pizarra (todos con foto), en fila: la columna estrecha
+          las apilaba también en escritorio (Panetón y Panetoncito, 29/11/2026). */}
         {productos.length === 0 ? null : conFoto.length === 0 ? (
           <PizarraPrecios productos={sinFoto} className="mt-8" />
-        ) : conFoto.length <= 2 ? (
+        ) : conFoto.length <= 2 && sinFoto.length > 0 ? (
           <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,20rem)_1fr] lg:gap-12">
             <ul className="aparece-grupo grid gap-6 sm:grid-cols-2 lg:grid-cols-1">{tarjetas}</ul>
-            {sinFoto.length > 0 ? <PizarraPrecios productos={sinFoto} /> : null}
+            <PizarraPrecios productos={sinFoto} />
           </div>
         ) : (
           <>

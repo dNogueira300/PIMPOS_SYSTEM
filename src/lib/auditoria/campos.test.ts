@@ -37,6 +37,12 @@ describe("campos del historial", () => {
     expect(escribirValor("fecha_vencimiento", "2026-12-01", {})).toBe("01/12/2026");
   });
 
+  it("las fechas de una temática: día y mes desde 0051, con año las de antes", () => {
+    expect(escribirValor("inicio", "12-01", {})).toBe("01/12");
+    expect(escribirValor("fecha_evento", "12-25", {})).toBe("25/12");
+    expect(escribirValor("inicio", "2026-12-01", {})).toBe("01/12/2026");
+  });
+
   it("escribe los estados, los roles y los tipos con sus palabras", () => {
     expect(escribirValor("estado", "en_revision", {})).toBe("En revisión");
     expect(escribirValor("rol", "ingeniero", {})).toBe("Ingeniero");

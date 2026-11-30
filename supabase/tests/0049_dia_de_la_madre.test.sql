@@ -9,6 +9,8 @@
 --   · el Día de la Madre en diciembre choca con Navidad;
 --   · en sus fechas es la activa, y el público lee su estilo.
 begin;
+create function pg_temp.md(n int) returns text language sql as
+  $f$ select to_char((now() at time zone 'America/Lima')::date + n, 'MM-DD') $f$;
 select plan(21);
 
 create temp table ref as
@@ -25,10 +27,10 @@ grant select on ref to anon, authenticated;
 -- reglas la pasaría a «según fechas», chocando con Halloween (0050 lo prueba).
 alter table public.tematicas disable trigger tematicas_reglas;
 update public.tematicas
-   set inicio = (select hoy + 800 from ref), fin = (select hoy + 810 from ref), fecha_evento = null,
+   set inicio = pg_temp.md(320), fin = pg_temp.md(330), fecha_evento = null,
        encendido = case slug when 'cancion-criolla' then 'apagada' else 'fechas' end,
        encendido_desde = case slug when 'cancion-criolla' then (select hoy from ref) end,
-       encendido_hasta = case slug when 'cancion-criolla' then (select hoy + 810 from ref) end
+       encendido_hasta = null
  where slug in ('cancion-criolla', 'halloween');
 alter table public.tematicas enable trigger tematicas_reglas;
 
@@ -38,7 +40,7 @@ select is((select count(*)::int from public.tematicas where slug = 'dia-de-la-ma
 select is(
   (select concat_ws('|', nombre, inicio, fin, fecha_evento, estilo, encendido)
      from public.tematicas where slug = 'dia-de-la-madre'),
-  'Día de la Madre|2027-05-03|2027-05-10|2027-05-09|rosa-crema|fechas',
+  'Día de la Madre|05-03|05-10|05-09|rosa-crema|fechas',
   'con sus fechas de fábrica, el estilo «Rosa sobre crema» y según fechas');
 select is(
   (select mensajes_cinta from public.tematicas where slug = 'dia-de-la-madre'),
@@ -90,20 +92,20 @@ select lives_ok(
   'y «rosa-crema»');
 select throws_ok(
   $$ insert into public.tematicas (slug, nombre, inicio, fin, estilo)
-     values ('san-juan', 'San Juan', '2027-06-20', '2027-06-25', 'noche') $$,
+     values ('san-juan', 'San Juan', '06-20', '06-25', 'noche') $$,
   '23514', null, 'una temática sin diseño en el código no entra');
 
 -- El Día de la Madre en diciembre se cruza con Navidad (en sus fechas de fábrica).
 select throws_like(
-  $$ update public.tematicas set inicio = '2026-12-05', fin = '2026-12-10'
+  $$ update public.tematicas set inicio = '12-05', fin = '12-10'
       where slug = 'dia-de-la-madre' $$,
   '%Navidad%', 'el Día de la Madre en diciembre choca con Navidad');
 
 -- En sus fechas es la activa. Antes se aparta Navidad, que podría estar en las
 -- suyas según el día en que corra la prueba.
-update public.tematicas set inicio = (select hoy + 200 from ref), fin = (select hoy + 210 from ref)
+update public.tematicas set inicio = pg_temp.md(200), fin = pg_temp.md(210)
  where slug = 'navidad';
-update public.tematicas set inicio = (select hoy - 1 from ref), fin = (select hoy + 1 from ref)
+update public.tematicas set inicio = pg_temp.md(-1), fin = pg_temp.md(1)
  where slug = 'dia-de-la-madre';
 select is(app.tematica_activa_id(), (select madre from ref), 'en sus fechas, es la activa');
 set local role anon;

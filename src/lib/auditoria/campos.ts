@@ -287,6 +287,9 @@ export function escribirValor(campo: string, valor: unknown, nombres: Nombres): 
   if (campo === "anula_a") return "un movimiento anterior";
   if (FECHA_Y_HORA.has(campo)) return formatearFechaLima(crudo) || crudo;
   if (SOLO_FECHA.has(campo)) {
+    // Las temáticas guardan día y mes, sin año, desde 0051: «12-25».
+    const diaMes = /^(\d{2})-(\d{2})$/.exec(crudo);
+    if (diaMes) return `${diaMes[2]}/${diaMes[1]}`;
     const [anio, mes, dia] = crudo.slice(0, 10).split("-");
     return anio && mes && dia ? `${dia}/${mes}/${anio}` : crudo;
   }

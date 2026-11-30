@@ -44,50 +44,52 @@ Fuera de su temporada, el sitio se ve como siempre.
 
 ## Cuándo se enciende
 
-Pestaña **Cuándo**:
+Pestaña **Cuándo**. Las fechas son **solo día y mes, sin año** (desde el 29/11/2026): se ponen una vez
+y valen para todos los años. Navidad del 1 al 26 de diciembre se enciende sola cada diciembre, sin
+volver a tocar nada.
 
-- **Empieza el / Termina el**: los días de la campaña. Los dos días cuentan.
+- **Empieza el / Termina el**: el día y el mes de la campaña, en dos listas («Día» y «Mes»). Los dos
+  días cuentan. Una campaña puede cruzar el año: del 20 de diciembre al 2 de enero vale.
 - **Fecha de Navidad** (o **del Día de la Madre**, **de Halloween**, **del Día de la Canción
-  Criolla**): para la cuenta regresiva. Si se deja vacía, no hay
-  cuenta.
+  Criolla**): el día y el mes de la fiesta, para la cuenta regresiva. Si se deja vacía, no hay cuenta.
 - **Cómo se enciende**:
-  - **Según fechas** (lo normal): se enciende sola el día que empieza y se apaga sola al terminar.
+  - **Según fechas** (lo normal): se enciende sola cada año el día que empieza y se apaga sola al
+    terminar.
   - **Encendida ya**: se enciende ahora, aunque falten días, y se apaga sola el día que termina.
-  - **Apagada**: no se enciende aunque esté dentro de sus fechas, hasta el día que termina.
+  - **Apagada**: no se enciende este año, aunque esté dentro de sus fechas. El año siguiente vuelve
+    sola a «Según fechas».
 
-Lo puesto a mano dura hasta el fin de la campaña; después vuelve a mandar el calendario. **Si cambias
-las fechas, vuelve a «Según fechas»** (salvo la que se deja «Apagada» entre Halloween y la Canción
-Criolla: ver abajo). Cada año hay que poner las fechas del año nuevo: con las del año pasado no se puede
-encender.
+Lo puesto a mano dura hasta el fin de la campaña (la de este año o, si ya pasó, la próxima); después
+vuelve a mandar el calendario. **Si cambias las fechas, vuelve a «Según fechas»** (salvo la que se deja
+«Apagada» entre Halloween y la Canción Criolla: ver abajo).
 
 ### Halloween o el Día de la Canción Criolla
 
 El 31 de octubre es Halloween y también el Día de la Canción Criolla, y el negocio **elige cuál
-celebra**: son dos temáticas con las mismas fechas (del 25 de octubre al 1 de noviembre de 2027, fiesta
-el domingo 31), y **solo una puede estar encendida**. De fábrica, Halloween va «Según fechas» y la
-Canción Criolla «Apagada».
+celebra**: son dos temáticas con las mismas fechas (del 25 de octubre al 1 de noviembre, fiesta el
+31), y **solo una puede estar encendida**. De fábrica, Halloween va «Según fechas» y la Canción Criolla
+«Apagada».
 
 - **Para celebrar la Canción Criolla en lugar de Halloween:** primero pon Halloween en **«Apagada»** y
   guarda; después pon la Canción Criolla en **«Según fechas»** y guarda. Si lo haces al revés, el panel
   avisa: «Las dos son para la misma fiesta: deja una de las dos «Apagada»».
-- **Mientras dura la campaña,** la que está «Apagada» sigue apagada aunque le cambies las fechas.
-- **Cada año:** la «Apagada» del año pasado ya venció (el panel la enseña en «Según fechas»). Pon
-  primero las fechas nuevas a la que **no** se celebra y elige **otra vez «Apagada»**; después, las
-  mismas fechas a la que sí se celebra, en «Según fechas».
+- **La «Apagada» de estas dos no caduca:** sigue apagada todos los años, aunque le cambies las
+  fechas, hasta que alguien la cambie. No hay que volver a elegirla cada año.
 
-El Día de la Madre viene puesto del 3 al 10 de mayo de 2027, con la fiesta el domingo 9 (en Perú es el
-segundo domingo de mayo). **Dos temáticas no pueden cruzarse**: si las fechas se pisan, al guardar sale
-«Las fechas se cruzan con…». Por eso **encender a mano el Día de la Madre antes de que pase Navidad no
-se puede**: «Encendida ya» vale desde hoy hasta su fecha de fin, y pasaría por encima de la Navidad.
-Apagar Navidad no lo arregla, porque sus fechas cuentan igual.
+El Día de la Madre viene puesto del 3 al 10 de mayo, con la fiesta el 9 (en Perú es el segundo domingo
+de mayo: si un año cae otro día, se cambia aquí). **Dos temáticas no pueden cruzarse**: si las fechas
+se pisan, al guardar sale «Las fechas se cruzan con…». Por eso **encender a mano el Día de la Madre en
+noviembre no se puede**: «Encendida ya» vale desde hoy hasta su fecha de fin, y pasaría por encima de
+la Navidad. Apagar Navidad no lo arregla, porque sus fechas cuentan igual.
 
 **Para enseñarlo antes de tiempo** (una demostración): cambia las fechas del propio Día de la Madre a
-unos días que no toquen las de Navidad (por ejemplo, del 20 al 25 de noviembre) y guarda. Al terminar,
-devuélvele las suyas (3 al 10 de mayo, fiesta el 9). Si alguien se olvida, no pasa nada grave: el panel
-avisa de que las fechas ya pasaron y no se enciende. Ojo: en el sitio de verdad lo ven los clientes.
+unos días que incluyan hoy y no toquen las de Navidad (por ejemplo, del 20 al 25 de noviembre) y guarda.
+Al terminar, devuélvele las suyas (3 al 10 de mayo, fiesta el 9). Ojo: en el sitio de verdad lo ven los
+clientes, y si alguien se olvida, el año siguiente se encendería en esas fechas.
 
 El sitio tarda como mucho una hora en encenderse o apagarse solo por fecha. Al pulsar **Guardar** el
-cambio se ve en el acto.
+cambio se ve en el acto en cualquier navegador que abra el sitio; una pestaña que ya estaba abierta lo
+recoge al volver a ella o al pasar a otra página (como mucho un minuto después), o al recargarla.
 
 ## Estilo
 

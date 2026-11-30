@@ -12,6 +12,8 @@ const PRUEBAS_DE_TEMATICAS = [
   /tematica-halloween\.spec\.ts/,
   /tematica-cancion-criolla\.spec\.ts/,
   /panel-tematicas\.spec\.ts/,
+  /tematica-pestana-abierta\.spec\.ts/,
+  /tematica-seccion-escritorio\.spec\.ts/,
 ];
 
 // Flujos criticos de punta a punta (doc 03 §6): ingreso por rol, publicar un

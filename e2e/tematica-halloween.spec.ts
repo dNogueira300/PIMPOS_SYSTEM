@@ -10,6 +10,7 @@ import {
   exigirCeroAxe,
   listarAdornosVisibles,
   listarAnimados,
+  ponerDiaMes,
 } from "./ayudas/tematicas";
 import { borrarUsuario } from "./ayudas/usuarios";
 
@@ -146,12 +147,12 @@ test("Halloween viste el sitio, con sus dos estilos, y al apagarse vuelve a como
   browser,
 }) => {
   // Antes del cerrojo: su espera máxima sale del tiempo de la prueba.
-  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten siete pruebas.
+  // Hasta 10 min: espera su turno en el cerrojo «tematicas», que comparten ocho pruebas.
   test.setTimeout(600_000);
   await conCerrojo("tematicas", async () => {
     // Lo de fábrica, para dejarlo como estaba.
     const [inicio, fin, evento, estilo] = sqlLocal(
-      `select concat_ws('|', inicio, fin, coalesce(fecha_evento::text, ''), estilo) from public.tematicas where slug = 'halloween'`,
+      `select concat_ws('|', inicio, fin, coalesce(fecha_evento, ''), estilo) from public.tematicas where slug = 'halloween'`,
     )
       .trim()
       .split("|");
@@ -173,9 +174,9 @@ test("Halloween viste el sitio, con sus dos estilos, y al apagarse vuelve a como
       // Encendida a mano, con la fiesta dentro de 3 días y «Noche de calabazas».
       await guardarHalloween(page, async () => {
         const cuando = page.getByRole("tabpanel", { name: "Cuándo" });
-        await cuando.getByLabel("Empieza el").fill(dia(1));
-        await cuando.getByLabel("Termina el").fill(dia(6));
-        await cuando.getByLabel("Fecha de Halloween").fill(dia(3));
+        await ponerDiaMes(cuando, "Empieza el", dia(1));
+        await ponerDiaMes(cuando, "Termina el", dia(6));
+        await ponerDiaMes(cuando, "Fecha de Halloween", dia(3));
         await cuando.getByRole("radio", { name: /Encendida ya/ }).check();
         await elegirEstilo(page, /Noche de calabazas/);
       });
@@ -295,7 +296,7 @@ test("Halloween viste el sitio, con sus dos estilos, y al apagarse vuelve a como
       sqlLocal(`
         update public.tematicas
            set encendido = 'fechas', inicio = '${inicio}', fin = '${fin}',
-               fecha_evento = nullif('${evento}', '')::date, estilo = '${estilo}'
+               fecha_evento = nullif('${evento}', ''), estilo = '${estilo}'
          where slug = 'halloween';
       `);
       sqlLocal(`
